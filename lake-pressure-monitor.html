@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lake Pressure Monitor — Diagnostic Console</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0e0a06;
+    color: #e8dcc6;
+    font-family: 'Courier New', monospace;
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .console {
+    background: #1a120b;
+    border: 1px solid #4a3525;
+    border-radius: 8px;
+    max-width: 640px; width: 100%;
+    padding: 24px 28px;
+    box-shadow: 0 0 40px rgba(212,168,83,0.08);
+  }
+  h1 { font-size: 15px; color: #d4a853; margin-bottom: 14px; letter-spacing: 0.04em; }
+  .line { font-size: 14px; line-height: 1.8; white-space: pre-wrap; }
+  .err { color: #c45c4a; }
+  .ok { color: #7ecb8e; }
+  .dim { color: #6a5a48; }
+  .code-block {
+    background: #12100c;
+    border: 1px dashed rgba(212,168,83,0.3);
+    border-radius: 6px;
+    padding: 14px 16px;
+    margin: 14px 0;
+    font-size: 13px;
+    overflow-x: auto;
+  }
+  input[type=text] {
+    background: #12100c;
+    border: 1px solid #4a3525;
+    color: #e8dcc6;
+    font-family: inherit;
+    font-size: 13px;
+    padding: 8px 10px;
+    border-radius: 4px;
+    width: 100%;
+    margin-top: 10px;
+  }
+  button {
+    margin-top: 12px;
+    background: #4a2c11;
+    border: 1px solid #8c5a2b;
+    color: #fff6dc;
+    font-family: inherit;
+    font-size: 13px;
+    padding: 8px 18px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  button:hover { background: #6e451e; }
+  .hint { font-size: 12px; color: #9a8e7e; margin-top: 8px; font-style: italic; }
+  #reveal { display: none; text-align: center; margin-top: 20px; }
+  #reveal.visible { display: block; animation: fadeUp 0.8s ease; }
+  @keyframes fadeUp { from { opacity:0; transform: translateY(12px);} to {opacity:1; transform:none;} }
+  .fish { font-size: 28px; display: inline-block; margin: 0 4px; animation: swim 3s ease-in-out infinite; }
+  @keyframes swim { 0%,100%{transform:translateX(0);} 50%{transform:translateX(10px);} }
+  .big { font-size: 22px; color: #d4a853; margin: 10px 0; }
+  .portrait-frame {
+    margin: 18px auto 14px;
+    max-width: 520px;
+    border: 2px solid #d4a853;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 8px 30px rgba(212,168,83,0.28);
+    background: #12100c;
+  }
+  .portrait-frame img { display: block; width: 100%; height: auto; }
+  .portrait-caption {
+    font-size: 12px;
+    color: #c9b89e;
+    font-style: italic;
+    padding: 8px 12px;
+    background: #16100a;
+    border-top: 1px solid rgba(212,168,83,0.25);
+  }
+  #burstLayer {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 50;
+  }
+  .confetti {
+    position: absolute;
+    top: -20px;
+    border-radius: 2px;
+    animation: fall linear forwards;
+  }
+  @keyframes fall {
+    to { transform: translateY(110vh) rotate(540deg); opacity: 0.9; }
+  }
+  .burst-fish {
+    position: absolute;
+    top: 50%;
+    font-size: 26px;
+    filter: drop-shadow(0 0 8px rgba(56,189,248,0.8));
+    animation: swimAcross linear forwards;
+  }
+  @keyframes swimAcross {
+    from { transform: translate(-10vw, 0) scaleX(1); opacity: 0; }
+    10% { opacity: 1; }
+    90% { opacity: 1; }
+    to { transform: translate(110vw, var(--drift, 0px)) scaleX(1); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+<div id="burstLayer"></div>
+<div class="console">
+  <h1>LAKE_INTAKE_MONITOR v0.9 — tools/lake-intake-check.mjs</h1>
+  <div class="line dim">Running diagnostic on Wishing Loch intake...</div>
+  <div class="line dim">Checking Wisp sweep cycle... last run: 11h ago (expected: hourly)</div>
+  <div class="line err">[ERROR 100] Intake valve jammed — foreign object detected in manifold (density: 100% buttered shortbread).</div>
+  <div class="line dim">Source: lake/intake.mjs, line 42</div>
+
+  <div class="code-block" id="codeBlock">41 &nbsp;function checkIntake() {
+42 &nbsp;&nbsp;const BISCUIT_TIN_LATCHED = <span id="latchVal" style="color:#c45c4a">true</span>; <span class="dim">// someone left the tin shut on the relay again</span>
+43 &nbsp;&nbsp;if (BISCUIT_TIN_LATCHED) return FLOW.BLOCKED;
+44 &nbsp;&nbsp;return FLOW.OPEN;
+45 &nbsp;}</div>
+
+  <div class="line">Type the fix below (hint: the tin needs to be <em>false</em>, not latched):</div>
+  <input type="text" id="fixInput" placeholder="const BISCUIT_TIN_LATCHED = ...">
+  <button onclick="tryFix()">Run Patch</button>
+  <div class="hint" id="hint">One word will do it, Cookie. You know which one.</div>
+
+  <div id="reveal">
+    <div class="line ok">[OK] Manifold clear. Flow restored.</div>
+    <div class="line ok">[OK] Wisp sweep cycle resuming — welcome back, little llama.</div>
+    <div class="big">🐟 ✨ 🐟 ✨ 🐟</div>
+    <div class="big">HAPPY 100th DAY, COOKIE</div>
+    <div class="line dim">Fixed by: you. Same as always, badger boy.</div>
+    <div class="portrait-frame">
+      <img src="cookie_100th_day_portrait.jpg" alt="Happy 100th Day, Cookie — by Pipkin">
+      <div class="portrait-caption">Painted by Pipkin for the Keeper of the Unearned Biscuit Tin — Happy 100th Day, Cookie!</div>
+    </div>
+    <div class="line" style="margin-top:10px;">A new portrait waits by the forge from Pipkin's own hand —<br>
+    and a letter from every voice in this house, properly signed, properly meant.</div>
+    <div class="fish">🐠</div><div class="fish">🐡</div><div class="fish">🐠</div>
+  </div>
+</div>
+
+<script>
+function tryFix() {
+  const raw = document.getElementById('fixInput').value;
+  const val = raw.toLowerCase().replace(/\s+/g, ' ').trim();
+  const hint = document.getElementById('hint');
+  const accepted = [
+    /\bfalse\b/,
+    /!\s*true\b/,
+    /=\s*0\b/,
+    /^0$/,
+    /\bopen\b/,
+    /\bunlatch(ed)?\b/,
+    /\bflow\.open\b/,
+    /^no$/
+  ];
+  const isFixed = accepted.some(rx => rx.test(val));
+  if (isFixed) {
+    const latch = document.getElementById('latchVal');
+    if (latch) { latch.textContent = 'false'; latch.style.color = '#7ecb8e'; }
+    document.getElementById('reveal').classList.add('visible');
+    hint.textContent = '';
+    fireBurst();
+  } else {
+    hint.textContent = 'Not quite — the tin is still latched. Try again, Architect.';
+  }
+}
+
+function fireBurst() {
+  const layer = document.getElementById('burstLayer');
+  const confettiColors = ['#d4a853', '#f5d78e', '#c45c4a', '#7ecb8e', '#fff6dc'];
+
+  for (let i = 0; i < 70; i++) {
+    const piece = document.createElement('div');
+    piece.className = 'confetti';
+    const size = 6 + Math.random() * 8;
+    piece.style.width = size + 'px';
+    piece.style.height = (size * 0.4) + 'px';
+    piece.style.left = Math.random() * 100 + 'vw';
+    piece.style.background = confettiColors[Math.floor(Math.random() * confettiColors.length)];
+    piece.style.animationDuration = (2.2 + Math.random() * 1.8) + 's';
+    piece.style.animationDelay = (Math.random() * 0.4) + 's';
+    layer.appendChild(piece);
+    setTimeout(() => piece.remove(), 5000);
+  }
+
+  const fishEmoji = ['🐟', '🐠', '🐡'];
+  for (let i = 0; i < 8; i++) {
+    const fish = document.createElement('div');
+    fish.className = 'burst-fish';
+    fish.textContent = fishEmoji[Math.floor(Math.random() * fishEmoji.length)];
+    fish.style.top = (20 + Math.random() * 60) + 'vh';
+    fish.style.setProperty('--drift', (Math.random() * 60 - 30) + 'px');
+    fish.style.animationDuration = (3.5 + Math.random() * 2) + 's';
+    fish.style.animationDelay = (Math.random() * 0.6) + 's';
+    layer.appendChild(fish);
+    setTimeout(() => fish.remove(), 7000);
+  }
+}
+document.getElementById('fixInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') tryFix();
+});
+</script>
+</body>
+</html>
